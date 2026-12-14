@@ -1,0 +1,68 @@
+{
+	"name": "DF_Gold_Fact_RaceResults",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Results",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenSilverResults"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Dim_Race",
+						"type": "DatasetReference"
+					},
+					"name": "ReferenciaGoldRace"
+				}
+			],
+			"sinks": [],
+			"transformations": [
+				{
+					"name": "BuscarCarreraGold"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          result_id as integer,",
+				"          race_id as integer,",
+				"          driver_id as integer,",
+				"          constructor_id as integer,",
+				"          status_id as integer,",
+				"          grid_position as integer,",
+				"          final_position as integer,",
+				"          position_order as integer,",
+				"          points as decimal(6,2),",
+				"          laps_completed as integer,",
+				"          race_time_ms as long,",
+				"          fastest_lap_time as string,",
+				"          fastest_lap_speed_kph as decimal(6,3)",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenSilverResults",
+				"source(output(",
+				"          race_sk as integer,",
+				"          race_id as integer,",
+				"          season_year as integer,",
+				"          round_number as integer,",
+				"          race_name as string,",
+				"          race_date as date,",
+				"          race_time_utc as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> ReferenciaGoldRace",
+				"OrigenSilverResults, ReferenciaGoldRace lookup(OrigenSilverResults@race_id == ReferenciaGoldRace@race_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarCarreraGold"
+			]
+		}
+	}
+}
