@@ -65,6 +65,15 @@
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
 				"     saveOrder: 1,",
+				"     mapColumn(",
+				"          race_id,",
+				"          season_year,",
+				"          round_number,",
+				"          circuit_id,",
+				"          race_name,",
+				"          race_time_utc,",
+				"          race_date",
+				"     ),",
 				"     partitionBy('hash', 1)) ~> DestinoSilverRaces"
 			]
 		}
