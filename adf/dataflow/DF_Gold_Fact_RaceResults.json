@@ -45,6 +45,20 @@
 						"type": "DatasetReference"
 					},
 					"name": "ReferenciaGoldDate"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Races",
+						"type": "DatasetReference"
+					},
+					"name": "ReferenciaSilverRaces"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Dim_Circuit",
+						"type": "DatasetReference"
+					},
+					"name": "ReferenciaGoldCircuit"
 				}
 			],
 			"sinks": [],
@@ -63,6 +77,12 @@
 				},
 				{
 					"name": "BuscarFechaGold"
+				},
+				{
+					"name": "BuscarCircuitoDeCarrera"
+				},
+				{
+					"name": "BuscarCircuitoGold"
 				}
 			],
 			"scriptLines": [
@@ -150,6 +170,34 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> ReferenciaGoldDate",
+				"source(output(",
+				"          race_id as integer,",
+				"          season_year as integer,",
+				"          round_number as integer,",
+				"          circuit_id as integer,",
+				"          race_name as string,",
+				"          race_date as date,",
+				"          race_time_utc as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> ReferenciaSilverRaces",
+				"source(output(",
+				"          circuit_sk as integer,",
+				"          circuit_id as integer,",
+				"          circuit_ref as string,",
+				"          circuit_name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          latitude as decimal(9,6),",
+				"          longitude as decimal(9,6),",
+				"          altitude_m as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> ReferenciaGoldCircuit",
 				"OrigenSilverResults, ReferenciaGoldRace lookup(OrigenSilverResults@race_id == ReferenciaGoldRace@race_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
@@ -169,7 +217,15 @@
 				"BuscarEstadoGold, ReferenciaGoldDate lookup(race_date == full_date,",
 				"     multiple: false,",
 				"     pickup: 'any',",
-				"     broadcast: 'auto')~> BuscarFechaGold"
+				"     broadcast: 'auto')~> BuscarFechaGold",
+				"BuscarFechaGold, ReferenciaSilverRaces lookup(OrigenSilverResults@race_id == ReferenciaSilverRaces@race_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarCircuitoDeCarrera",
+				"BuscarCircuitoDeCarrera, ReferenciaGoldCircuit lookup(ReferenciaSilverRaces@circuit_id == ReferenciaGoldCircuit@circuit_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarCircuitoGold"
 			]
 		}
 	}
