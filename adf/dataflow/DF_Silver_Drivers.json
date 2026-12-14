@@ -1,0 +1,86 @@
+{
+	"name": "DF_Silver_Drivers",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Bronze_Drivers",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenBronzeDrivers"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Drivers",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoSilverDrivers"
+				}
+			],
+			"transformations": [
+				{
+					"name": "LimpiarDrivers"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          driverId as string,",
+				"          driverRef as string,",
+				"          number as string,",
+				"          code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as string,",
+				"          nationality as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenBronzeDrivers",
+				"OrigenBronzeDrivers derive(driver_id = toInteger(trim(driverId)),",
+				"          driver_ref = trim(driverRef),",
+				"          permanent_number = iif(isInteger(trim(number)), toInteger(trim(number)), toInteger(null())),",
+				"          driver_code = iif(regexMatch(upper(trim(code)), '^[A-Z]{3}$'), upper(trim(code)), toString(null())),",
+				"          forename = trim(forename),",
+				"          surname = trim(surname),",
+				"          dob = iif(isDate(trim(dob), 'yyyy-MM-dd'), toDate(trim(dob), 'yyyy-MM-dd'), toDate(null())),",
+				"          nationality = iif(isNull(nationality), 'Unknown', iif(trim(nationality) == '', 'Unknown', trim(nationality)))) ~> LimpiarDrivers",
+				"LimpiarDrivers sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          driver_id as integer,",
+				"          driver_ref as string,",
+				"          permanent_number as integer,",
+				"          driver_code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as date,",
+				"          nationality as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          driver_id,",
+				"          driver_ref,",
+				"          permanent_number,",
+				"          driver_code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality",
+				"     )) ~> DestinoSilverDrivers"
+			]
+		}
+	}
+}
