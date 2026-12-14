@@ -31,6 +31,13 @@
 						"type": "DatasetReference"
 					},
 					"name": "ReferenciaGoldConstructor"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Dim_Status",
+						"type": "DatasetReference"
+					},
+					"name": "ReferenciaGoldStatus"
 				}
 			],
 			"sinks": [],
@@ -43,6 +50,9 @@
 				},
 				{
 					"name": "BuscarConstructorGold"
+				},
+				{
+					"name": "BuscarEstadoGold"
 				}
 			],
 			"scriptLines": [
@@ -105,6 +115,17 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> ReferenciaGoldConstructor",
+				"source(output(",
+				"          status_sk as integer,",
+				"          status_id as integer,",
+				"          status_description as string,",
+				"          status_category as string,",
+				"          is_finished_flag as boolean",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> ReferenciaGoldStatus",
 				"OrigenSilverResults, ReferenciaGoldRace lookup(OrigenSilverResults@race_id == ReferenciaGoldRace@race_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
@@ -116,7 +137,11 @@
 				"BuscarPilotoGold, ReferenciaGoldConstructor lookup(OrigenSilverResults@constructor_id == ReferenciaGoldConstructor@constructor_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
-				"     broadcast: 'auto')~> BuscarConstructorGold"
+				"     broadcast: 'auto')~> BuscarConstructorGold",
+				"BuscarConstructorGold, ReferenciaGoldStatus lookup(OrigenSilverResults@status_id == ReferenciaGoldStatus@status_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarEstadoGold"
 			]
 		}
 	}
