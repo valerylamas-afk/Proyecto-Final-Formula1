@@ -1,0 +1,40 @@
+{
+	"name": "DF_Gold_Dim_Driver",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Drivers",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenSilverDrivers"
+				}
+			],
+			"sinks": [],
+			"transformations": [
+				{
+					"name": "CrearNombrePiloto"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          driver_id as integer,",
+				"          driver_ref as string,",
+				"          permanent_number as integer,",
+				"          driver_code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as date,",
+				"          nationality as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenSilverDrivers",
+				"OrigenSilverDrivers derive(full_name = concat(forename, ' ', surname)) ~> CrearNombrePiloto"
+			]
+		}
+	}
+}
