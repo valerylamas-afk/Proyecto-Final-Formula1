@@ -1,0 +1,89 @@
+{
+	"name": "DF_Silver_PitStops",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Bronze_PitStops",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenBronzePitStops"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_PitStops",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoSilverPitStops"
+				}
+			],
+			"transformations": [
+				{
+					"name": "LimpiarPitStops"
+				},
+				{
+					"name": "QuitarDuplicadosPitStops"
+				},
+				{
+					"name": "MarcarUpsertPitStops"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          raceId as string,",
+				"          driverId as string,",
+				"          stop as string,",
+				"          lap as string,",
+				"          time as string,",
+				"          duration as string,",
+				"          milliseconds as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenBronzePitStops",
+				"OrigenBronzePitStops derive(race_id = toInteger(trim(raceId)),",
+				"          driver_id = toInteger(trim(driverId)),",
+				"          stop_number = toInteger(trim(stop)),",
+				"          lap_number = toInteger(trim(lap)),",
+				"          duration_ms = toInteger(trim(milliseconds))) ~> LimpiarPitStops",
+				"LimpiarPitStops aggregate(groupBy(race_id,",
+				"          driver_id,",
+				"          stop_number,",
+				"          lap_number,",
+				"          duration_ms),",
+				"     filas_por_grupo = count(1)) ~> QuitarDuplicadosPitStops",
+				"QuitarDuplicadosPitStops alterRow(upsertIf(true())) ~> MarcarUpsertPitStops",
+				"MarcarUpsertPitStops sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          race_id as integer,",
+				"          driver_id as integer,",
+				"          stop_number as integer,",
+				"          lap_number as integer,",
+				"          duration_ms as integer",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:false,",
+				"     updateable:false,",
+				"     upsertable:true,",
+				"     keys:['race_id','driver_id','stop_number'],",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          race_id,",
+				"          driver_id,",
+				"          stop_number,",
+				"          lap_number,",
+				"          duration_ms",
+				"     )) ~> DestinoSilverPitStops"
+			]
+		}
+	}
+}
