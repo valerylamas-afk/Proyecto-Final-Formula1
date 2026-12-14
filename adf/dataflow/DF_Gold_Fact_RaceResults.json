@@ -38,6 +38,13 @@
 						"type": "DatasetReference"
 					},
 					"name": "ReferenciaGoldStatus"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Dim_Date",
+						"type": "DatasetReference"
+					},
+					"name": "ReferenciaGoldDate"
 				}
 			],
 			"sinks": [],
@@ -53,6 +60,9 @@
 				},
 				{
 					"name": "BuscarEstadoGold"
+				},
+				{
+					"name": "BuscarFechaGold"
 				}
 			],
 			"scriptLines": [
@@ -126,6 +136,20 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> ReferenciaGoldStatus",
+				"source(output(",
+				"          date_sk as integer,",
+				"          full_date as date,",
+				"          year as integer,",
+				"          decade as string,",
+				"          quarter as integer,",
+				"          month as integer,",
+				"          month_name as string,",
+				"          day_of_week as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> ReferenciaGoldDate",
 				"OrigenSilverResults, ReferenciaGoldRace lookup(OrigenSilverResults@race_id == ReferenciaGoldRace@race_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
@@ -141,7 +165,11 @@
 				"BuscarConstructorGold, ReferenciaGoldStatus lookup(OrigenSilverResults@status_id == ReferenciaGoldStatus@status_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
-				"     broadcast: 'auto')~> BuscarEstadoGold"
+				"     broadcast: 'auto')~> BuscarEstadoGold",
+				"BuscarEstadoGold, ReferenciaGoldDate lookup(race_date == full_date,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarFechaGold"
 			]
 		}
 	}
