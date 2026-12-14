@@ -24,6 +24,9 @@
 			"transformations": [
 				{
 					"name": "LimpiarDrivers"
+				},
+				{
+					"name": "QuitarDuplicadosDrivers"
 				}
 			],
 			"scriptLines": [
@@ -50,7 +53,16 @@
 				"          surname = trim(surname),",
 				"          dob = iif(isDate(trim(dob), 'yyyy-MM-dd'), toDate(trim(dob), 'yyyy-MM-dd'), toDate(null())),",
 				"          nationality = iif(isNull(nationality), 'Unknown', iif(trim(nationality) == '', 'Unknown', trim(nationality)))) ~> LimpiarDrivers",
-				"LimpiarDrivers sink(allowSchemaDrift: true,",
+				"LimpiarDrivers aggregate(groupBy(driver_id,",
+				"          driver_ref,",
+				"          permanent_number,",
+				"          driver_code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality),",
+				"     filas_por_grupo = count(1)) ~> QuitarDuplicadosDrivers",
+				"QuitarDuplicadosDrivers sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          driver_id as integer,",
