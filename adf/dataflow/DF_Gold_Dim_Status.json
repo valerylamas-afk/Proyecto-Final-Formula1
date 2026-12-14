@@ -1,0 +1,35 @@
+{
+	"name": "DF_Gold_Dim_Status",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Status",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenSilverStatus"
+				}
+			],
+			"sinks": [],
+			"transformations": [
+				{
+					"name": "ClasificarEstado"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          status_id as integer,",
+				"          status_description as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenSilverStatus",
+				"OrigenSilverStatus derive(is_finished_flag = regexMatch(lower(trim(status_description)), '^(finished|[+][0-9]+ laps?)$'),",
+				"          status_category = case(     regexMatch(lower(trim(status_description)), '^(finished|[+][0-9]+ laps?)$'), 'Finished',     regexMatch(lower(trim(status_description)), '.*(accident|collision|spun off|crash).*'), 'Accident',     regexMatch(lower(trim(status_description)), '.*(engine|gearbox|transmission|clutch|hydraulics|electrical|suspension|brakes|mechanical|radiator|overheating|turbo|wheel|puncture|oil leak|water leak).*'), 'Mechanical',     'Other' )) ~> ClasificarEstado"
+			]
+		}
+	}
+}
