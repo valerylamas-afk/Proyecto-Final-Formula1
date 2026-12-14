@@ -12,7 +12,15 @@
 					"name": "OrigenSilverFechas"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Dim_Date",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoGoldDimDate"
+				}
+			],
 			"transformations": [
 				{
 					"name": "FechasUnicas"
@@ -44,7 +52,37 @@
 				"          quarter = case(month(race_date) <= 3, 1, month(race_date) <= 6, 2, month(race_date) <= 9, 3, 4),",
 				"          month = month(race_date),",
 				"          month_name = array('January','February','March','April','May','June','July','August','September','October','November','December')[month(race_date)],",
-				"          day_of_week = array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday')[dayOfWeek(race_date)]) ~> CrearColumnasFecha"
+				"          day_of_week = array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday')[dayOfWeek(race_date)]) ~> CrearColumnasFecha",
+				"CrearColumnasFecha sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          date_sk as integer,",
+				"          full_date as date,",
+				"          year as integer,",
+				"          decade as string,",
+				"          quarter as integer,",
+				"          month as integer,",
+				"          month_name as string,",
+				"          day_of_week as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          date_sk,",
+				"          full_date,",
+				"          year,",
+				"          decade,",
+				"          quarter,",
+				"          month,",
+				"          month_name,",
+				"          day_of_week",
+				"     )) ~> DestinoGoldDimDate"
 			]
 		}
 	}
