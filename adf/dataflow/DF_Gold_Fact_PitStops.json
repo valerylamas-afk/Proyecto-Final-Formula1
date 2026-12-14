@@ -17,12 +17,22 @@
 						"type": "DatasetReference"
 					},
 					"name": "ReferenciaGoldRace"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Dim_Driver",
+						"type": "DatasetReference"
+					},
+					"name": "ReferenciaGoldDriver"
 				}
 			],
 			"sinks": [],
 			"transformations": [
 				{
 					"name": "BuscarCarreraPitStop"
+				},
+				{
+					"name": "BuscarPilotoPitStop"
 				}
 			],
 			"scriptLines": [
@@ -50,10 +60,30 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> ReferenciaGoldRace",
+				"source(output(",
+				"          driver_sk as integer,",
+				"          driver_id as integer,",
+				"          driver_ref as string,",
+				"          permanent_number as integer,",
+				"          driver_code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          full_name as string,",
+				"          dob as date,",
+				"          nationality as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> ReferenciaGoldDriver",
 				"OrigenSilverPitStops, ReferenciaGoldRace lookup(OrigenSilverPitStops@race_id == ReferenciaGoldRace@race_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
-				"     broadcast: 'auto')~> BuscarCarreraPitStop"
+				"     broadcast: 'auto')~> BuscarCarreraPitStop",
+				"BuscarCarreraPitStop, ReferenciaGoldDriver lookup(OrigenSilverPitStops@driver_id == ReferenciaGoldDriver@driver_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarPilotoPitStop"
 			]
 		}
 	}
