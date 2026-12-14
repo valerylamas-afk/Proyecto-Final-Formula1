@@ -1,0 +1,20 @@
+{
+	"name": "DS_Stage_Races",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_Blob_RAW",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "Parquet",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobStorageLocation",
+				"folderPath": "staging/races",
+				"container": "raw"
+			},
+			"compressionCodec": "snappy"
+		},
+		"schema": []
+	}
+}
