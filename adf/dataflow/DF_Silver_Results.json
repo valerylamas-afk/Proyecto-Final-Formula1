@@ -1,0 +1,142 @@
+{
+	"name": "DF_Silver_Results",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Bronze_Results",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenBronzeResults"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Races",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenSilverRaces"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_QuarantineResults",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoCuarentenaResults"
+				}
+			],
+			"transformations": [
+				{
+					"name": "LimpiarResults"
+				},
+				{
+					"name": "SepararResultados"
+				},
+				{
+					"name": "PrepararCuarentena"
+				},
+				{
+					"name": "BuscarCarreraSilver"
+				},
+				{
+					"name": "SepararPorCarrera"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          resultId as string,",
+				"          raceId as string,",
+				"          driverId as string,",
+				"          constructorId as string,",
+				"          number as string,",
+				"          grid as string,",
+				"          position as string,",
+				"          positionText as string,",
+				"          positionOrder as string,",
+				"          points as string,",
+				"          laps as string,",
+				"          time as string,",
+				"          milliseconds as string,",
+				"          fastestLap as string,",
+				"          rank as string,",
+				"          fastestLapTime as string,",
+				"          fastestLapSpeed as string,",
+				"          statusId as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenBronzeResults",
+				"source(output(",
+				"          race_id as integer,",
+				"          season_year as integer,",
+				"          round_number as integer,",
+				"          circuit_id as integer,",
+				"          race_name as string,",
+				"          race_date as date,",
+				"          race_time_utc as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenSilverRaces",
+				"OrigenBronzeResults derive(result_id = toInteger(trim(resultId)),",
+				"          race_id = toInteger(trim(raceId)),",
+				"          driver_id = toInteger(trim(driverId)),",
+				"          constructor_id = toInteger(trim(constructorId)),",
+				"          status_id = toInteger(trim(statusId)),",
+				"          grid_position = toInteger(trim(grid)),",
+				"          final_position = iif(isInteger(trim(position)), toInteger(trim(position)), toInteger(null())),",
+				"          position_order = toInteger(trim(positionOrder)),",
+				"          points_clean = iif(regexMatch(trim(points), '^[0-9]+([.][0-9]+)?$'), toDecimal(trim(points), 6, 2), toDecimal(null(), 6, 2)),",
+				"          laps_completed = toInteger(trim(laps)),",
+				"          race_time_ms = iif(regexMatch(trim(milliseconds), '^[0-9]+$'), toLong(trim(milliseconds)), toLong(null())),",
+				"          fastest_lap_time = iif(regexMatch(trim(fastestLapTime), '^[0-9]+:[0-5][0-9][.][0-9]{3}$'), trim(fastestLapTime), toString(null())),",
+				"          fastest_lap_speed_kph = iif(regexMatch(trim(fastestLapSpeed), '^[0-9]+([.][0-9]+)?$'), toDecimal(trim(fastestLapSpeed), 6, 3), toDecimal(null(), 6, 3))) ~> LimpiarResults",
+				"LimpiarResults split(isNull(points_clean),",
+				"     disjoint: false) ~> SepararResultados@(PuntosInvalidos, PuntosValidos)",
+				"SepararResultados@PuntosInvalidos derive(quarantine_reason = 'Puntos invalidos',",
+				"          {_source_file} = 'results.csv') ~> PrepararCuarentena",
+				"SepararResultados@PuntosValidos, OrigenSilverRaces lookup(SepararResultados@PuntosValidos@race_id == OrigenSilverRaces@race_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarCarreraSilver",
+				"BuscarCarreraSilver split(!isMatch(),",
+				"     disjoint: false) ~> SepararPorCarrera@(CarreraNoEncontrada, CarreraValida)",
+				"PrepararCuarentena sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          quarantine_id as long,",
+				"          raw_result_id as string,",
+				"          raw_race_id as string,",
+				"          raw_driver_id as string,",
+				"          raw_constructor_id as string,",
+				"          raw_points as string,",
+				"          quarantine_reason as string,",
+				"          {_source_file} as string,",
+				"          {_rejected_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raw_result_id = resultId,",
+				"          raw_race_id = raceId,",
+				"          raw_driver_id = driverId,",
+				"          raw_constructor_id = constructorId,",
+				"          raw_points = points,",
+				"          quarantine_reason,",
+				"          {_source_file}",
+				"     )) ~> DestinoCuarentenaResults"
+			]
+		}
+	}
+}
