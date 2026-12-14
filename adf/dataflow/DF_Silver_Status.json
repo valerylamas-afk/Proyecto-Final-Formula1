@@ -1,0 +1,61 @@
+{
+	"name": "DF_Silver_Status",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Bronze_Status",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenBronzeStatus"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Status",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoSilverStatus"
+				}
+			],
+			"transformations": [
+				{
+					"name": "LimpiarStatus"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          statusId as string,",
+				"          status as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenBronzeStatus",
+				"OrigenBronzeStatus derive(status_id = toInteger(trim(statusId)),",
+				"          status_description = trim(status)) ~> LimpiarStatus",
+				"LimpiarStatus sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          status_id as integer,",
+				"          status_description as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          status_id,",
+				"          status_description",
+				"     )) ~> DestinoSilverStatus"
+			]
+		}
+	}
+}
