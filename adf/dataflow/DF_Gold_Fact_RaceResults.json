@@ -61,7 +61,22 @@
 					"name": "ReferenciaGoldCircuit"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_QuarantineResults",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoCuarentenaGold"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Fact_RaceResults",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoFactRaceResults"
+				}
+			],
 			"transformations": [
 				{
 					"name": "BuscarCarreraGold"
@@ -89,6 +104,15 @@
 				},
 				{
 					"name": "SepararResultadosGold"
+				},
+				{
+					"name": "PrepararCuarentenaGold"
+				},
+				{
+					"name": "ConservarIdsResultado"
+				},
+				{
+					"name": "MarcarUpsertResultadosGold"
 				}
 			],
 			"scriptLines": [
@@ -204,7 +228,7 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> ReferenciaGoldCircuit",
-				"OrigenSilverResults, ReferenciaGoldRace lookup(OrigenSilverResults@race_id == ReferenciaGoldRace@race_id,",
+				"ConservarIdsResultado, ReferenciaGoldRace lookup(OrigenSilverResults@race_id == ReferenciaGoldRace@race_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
 				"     broadcast: 'auto')~> BuscarCarreraGold",
@@ -239,7 +263,86 @@
 				"          fastest_lap_ms = iif(     isNull(fastest_lap_time),     toInteger(null()),     toInteger(split(fastest_lap_time, ':')[1]) * 60000 +     toInteger(toDecimal(split(fastest_lap_time, ':')[2], 8, 3) * 1000) ),",
 				"          driver_age_at_race = iif(     isNull(dob) || isNull(full_date) || full_date < dob,     toDecimal(null(), 4, 1),     toDecimal(round(monthsBetween(full_date, dob) / 12, 1), 4, 1) )) ~> CalcularMetricasResultados",
 				"CalcularMetricasResultados split(isNull(race_sk) || isNull(driver_sk) || isNull(constructor_sk) || isNull(status_sk) || isNull(date_sk) || isNull(circuit_sk),",
-				"     disjoint: false) ~> SepararResultadosGold@(SinClaveDimensional, ResultadosGoldValidos)"
+				"     disjoint: false) ~> SepararResultadosGold@(SinClaveDimensional, ResultadosGoldValidos)",
+				"SepararResultadosGold@SinClaveDimensional derive(raw_result_id = toString(result_id),",
+				"          raw_race_id = toString(id_carrera_resultado),",
+				"          raw_driver_id = toString(id_piloto_resultado),",
+				"          raw_constructor_id = toString(id_constructor_resultado),",
+				"          raw_points = toString(points),",
+				"          quarantine_reason = case(isNull(driver_sk), 'Piloto no encontrado', isNull(constructor_sk), 'Constructor no encontrado', 'Clave dimensional no encontrada'),",
+				"          {_source_file} = 'results.csv') ~> PrepararCuarentenaGold",
+				"OrigenSilverResults derive(id_carrera_resultado = race_id,",
+				"          id_piloto_resultado = driver_id,",
+				"          id_constructor_resultado = constructor_id) ~> ConservarIdsResultado",
+				"SepararResultadosGold@ResultadosGoldValidos alterRow(upsertIf(true())) ~> MarcarUpsertResultadosGold",
+				"PrepararCuarentenaGold sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          quarantine_id as long,",
+				"          raw_result_id as string,",
+				"          raw_race_id as string,",
+				"          raw_driver_id as string,",
+				"          raw_constructor_id as string,",
+				"          raw_points as string,",
+				"          quarantine_reason as string,",
+				"          {_source_file} as string,",
+				"          {_rejected_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raw_result_id,",
+				"          raw_race_id,",
+				"          raw_constructor_id,",
+				"          raw_driver_id,",
+				"          raw_points,",
+				"          quarantine_reason,",
+				"          {_source_file}",
+				"     )) ~> DestinoCuarentenaGold",
+				"MarcarUpsertResultadosGold sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          result_sk as long,",
+				"          result_id as integer,",
+				"          race_sk as integer,",
+				"          date_sk as integer,",
+				"          driver_sk as integer,",
+				"          constructor_sk as integer,",
+				"          circuit_sk as integer,",
+				"          status_sk as integer,",
+				"          grid_position as integer,",
+				"          final_position as integer,",
+				"          position_order as integer,",
+				"          points as decimal(6,2),",
+				"          laps_completed as integer,",
+				"          race_time_ms as long,",
+				"          fastest_lap_ms as integer,",
+				"          fastest_lap_speed_kph as decimal(6,3),",
+				"          is_win as integer,",
+				"          is_podium as integer,",
+				"          is_dnf as integer,",
+				"          positions_gained as integer,",
+				"          driver_age_at_race as decimal(4,1),",
+				"          {_loaded_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:false,",
+				"     updateable:false,",
+				"     upsertable:true,",
+				"     keys:['result_id'],",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          each(match(regexMatch(name, '^(result_id|race_sk|date_sk|driver_sk|constructor_sk|circuit_sk|status_sk|grid_position|final_position|position_order|points|laps_completed|race_time_ms|fastest_lap_ms|fastest_lap_speed_kph|is_win|is_podium|is_dnf|positions_gained|driver_age_at_race)$')))",
+				"     )) ~> DestinoFactRaceResults"
 			]
 		}
 	}
