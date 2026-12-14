@@ -1,0 +1,60 @@
+{
+	"name": "DF_Gold_Fact_PitStops",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_PitStops",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenSilverPitStops"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Dim_Race",
+						"type": "DatasetReference"
+					},
+					"name": "ReferenciaGoldRace"
+				}
+			],
+			"sinks": [],
+			"transformations": [
+				{
+					"name": "BuscarCarreraPitStop"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          race_id as integer,",
+				"          driver_id as integer,",
+				"          stop_number as integer,",
+				"          lap_number as integer,",
+				"          duration_ms as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenSilverPitStops",
+				"source(output(",
+				"          race_sk as integer,",
+				"          race_id as integer,",
+				"          season_year as integer,",
+				"          round_number as integer,",
+				"          race_name as string,",
+				"          race_date as date,",
+				"          race_time_utc as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> ReferenciaGoldRace",
+				"OrigenSilverPitStops, ReferenciaGoldRace lookup(OrigenSilverPitStops@race_id == ReferenciaGoldRace@race_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarCarreraPitStop"
+			]
+		}
+	}
+}
