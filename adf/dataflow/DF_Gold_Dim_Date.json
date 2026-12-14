@@ -1,0 +1,51 @@
+{
+	"name": "DF_Gold_Dim_Date",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Races",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenSilverFechas"
+				}
+			],
+			"sinks": [],
+			"transformations": [
+				{
+					"name": "FechasUnicas"
+				},
+				{
+					"name": "CrearColumnasFecha"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          race_id as integer,",
+				"          season_year as integer,",
+				"          round_number as integer,",
+				"          circuit_id as integer,",
+				"          race_name as string,",
+				"          race_date as date,",
+				"          race_time_utc as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenSilverFechas",
+				"OrigenSilverFechas aggregate(groupBy(race_date),",
+				"     filas_por_fecha = count(1)) ~> FechasUnicas",
+				"FechasUnicas derive(date_sk = year(race_date) * 10000 + month(race_date) * 100 + dayOfMonth(race_date),",
+				"          full_date = race_date,",
+				"          year = year(race_date),",
+				"          decade = concat(toString(year(race_date) - year(race_date) % 10), 's'),",
+				"          quarter = case(month(race_date) <= 3, 1, month(race_date) <= 6, 2, month(race_date) <= 9, 3, 4),",
+				"          month = month(race_date),",
+				"          month_name = array('January','February','March','April','May','June','July','August','September','October','November','December')[month(race_date)],",
+				"          day_of_week = array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday')[dayOfWeek(race_date)]) ~> CrearColumnasFecha"
+			]
+		}
+	}
+}
