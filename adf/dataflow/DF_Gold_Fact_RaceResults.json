@@ -231,7 +231,10 @@
 				"     broadcast: 'auto')~> BuscarCircuitoGold",
 				"BuscarCircuitoGold derive(is_win = iif(coalesce(final_position, 0) == 1, 1, 0),",
 				"          is_podium = iif(between(coalesce(final_position, 0), 1, 3), 1, 0),",
-				"          positions_gained = iif(grid_position > 0 && !isNull(final_position), grid_position - final_position, toInteger(null()))) ~> CalcularMetricasResultados"
+				"          positions_gained = iif(grid_position > 0 && !isNull(final_position), grid_position - final_position, toInteger(null())),",
+				"          is_dnf = iif(     is_finished_flag ||     regexMatch(lower(trim(status_description)), '.*(did not start|did not qualify|did not prequalify|withdraw|disqualif|excluded).*'),     0,     1 ),",
+				"          fastest_lap_ms = iif(     isNull(fastest_lap_time),     toInteger(null()),     toInteger(split(fastest_lap_time, ':')[1]) * 60000 +     toInteger(toDecimal(split(fastest_lap_time, ':')[2], 8, 3) * 1000) ),",
+				"          driver_age_at_race = iif(     isNull(dob) || isNull(full_date) || full_date < dob,     toDecimal(null(), 4, 1),     toDecimal(round(monthsBetween(full_date, dob) / 12, 1), 4, 1) )) ~> CalcularMetricasResultados"
 			]
 		}
 	}
