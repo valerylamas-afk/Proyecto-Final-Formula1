@@ -1,0 +1,70 @@
+{
+	"name": "DF_Silver_Constructors",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Bronze_Constructors",
+						"type": "DatasetReference"
+					},
+					"name": "OrigenBronzeConstructors"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_Silver_Constructors",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoSilverConstructors"
+				}
+			],
+			"transformations": [
+				{
+					"name": "LimpiarConstructors"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          constructorId as string,",
+				"          constructorRef as string,",
+				"          name as string,",
+				"          nationality as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> OrigenBronzeConstructors",
+				"OrigenBronzeConstructors derive(constructor_id = toInteger(trim(constructorId)),",
+				"          constructor_ref = trim(constructorRef),",
+				"          constructor_name = trim(name),",
+				"          nationality = iif(isNull(nationality), 'Unknown', iif(trim(nationality) == '', 'Unknown', trim(nationality)))) ~> LimpiarConstructors",
+				"LimpiarConstructors sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          constructor_id as integer,",
+				"          constructor_ref as string,",
+				"          constructor_name as string,",
+				"          nationality as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          constructor_id,",
+				"          constructor_ref,",
+				"          constructor_name,",
+				"          nationality",
+				"     )) ~> DestinoSilverConstructors"
+			]
+		}
+	}
+}
