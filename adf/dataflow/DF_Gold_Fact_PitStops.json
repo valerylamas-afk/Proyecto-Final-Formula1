@@ -24,6 +24,13 @@
 						"type": "DatasetReference"
 					},
 					"name": "ReferenciaGoldDriver"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_Gold_Fact_RaceResults",
+						"type": "DatasetReference"
+					},
+					"name": "ReferenciaGoldResultados"
 				}
 			],
 			"sinks": [],
@@ -33,6 +40,12 @@
 				},
 				{
 					"name": "BuscarPilotoPitStop"
+				},
+				{
+					"name": "BuscarResultadoPitStop"
+				},
+				{
+					"name": "SepararPitStopsGold"
 				}
 			],
 			"scriptLines": [
@@ -76,6 +89,34 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> ReferenciaGoldDriver",
+				"source(output(",
+				"          result_sk as long,",
+				"          result_id as integer,",
+				"          race_sk as integer,",
+				"          date_sk as integer,",
+				"          driver_sk as integer,",
+				"          constructor_sk as integer,",
+				"          circuit_sk as integer,",
+				"          status_sk as integer,",
+				"          grid_position as integer,",
+				"          final_position as integer,",
+				"          position_order as integer,",
+				"          points as decimal(6,2),",
+				"          laps_completed as integer,",
+				"          race_time_ms as long,",
+				"          fastest_lap_ms as integer,",
+				"          fastest_lap_speed_kph as decimal(6,3),",
+				"          is_win as integer,",
+				"          is_podium as integer,",
+				"          is_dnf as integer,",
+				"          positions_gained as integer,",
+				"          driver_age_at_race as decimal(4,1),",
+				"          {_loaded_at} as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> ReferenciaGoldResultados",
 				"OrigenSilverPitStops, ReferenciaGoldRace lookup(OrigenSilverPitStops@race_id == ReferenciaGoldRace@race_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
@@ -83,7 +124,14 @@
 				"BuscarCarreraPitStop, ReferenciaGoldDriver lookup(OrigenSilverPitStops@driver_id == ReferenciaGoldDriver@driver_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
-				"     broadcast: 'auto')~> BuscarPilotoPitStop"
+				"     broadcast: 'auto')~> BuscarPilotoPitStop",
+				"BuscarPilotoPitStop, ReferenciaGoldResultados lookup(ReferenciaGoldRace@race_sk == ReferenciaGoldResultados@race_sk",
+				"     && ReferenciaGoldDriver@driver_sk == ReferenciaGoldResultados@driver_sk,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> BuscarResultadoPitStop",
+				"BuscarResultadoPitStop split(     !isMatch(),",
+				"     disjoint: false) ~> SepararPitStopsGold@(ParadasSinResultado, ParadasGoldValidas)"
 			]
 		}
 	}
