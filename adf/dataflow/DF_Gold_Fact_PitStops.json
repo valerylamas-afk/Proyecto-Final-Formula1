@@ -67,6 +67,9 @@
 				},
 				{
 					"name": "MarcarUpsertPitStopsGold"
+				},
+				{
+					"name": "ConservarClavesPitStop"
 				}
 			],
 			"scriptLines": [
@@ -146,8 +149,8 @@
 				"     multiple: false,",
 				"     pickup: 'any',",
 				"     broadcast: 'auto')~> BuscarPilotoPitStop",
-				"BuscarPilotoPitStop, ReferenciaGoldResultados lookup(ReferenciaGoldRace@race_sk == ReferenciaGoldResultados@race_sk",
-				"     && ReferenciaGoldDriver@driver_sk == ReferenciaGoldResultados@driver_sk,",
+				"ConservarClavesPitStop, ReferenciaGoldResultados lookup(clave_carrera_parada == ReferenciaGoldResultados@race_sk",
+				"     && clave_piloto_parada == ReferenciaGoldResultados@driver_sk,",
 				"     multiple: false,",
 				"     pickup: 'any',",
 				"     broadcast: 'auto')~> BuscarResultadoPitStop",
@@ -155,6 +158,8 @@
 				"     disjoint: false) ~> SepararPitStopsGold@(ParadasSinResultado, ParadasGoldValidas)",
 				"SepararPitStopsGold@ParadasGoldValidas derive(duration_sec = toDecimal(toDouble(duration_ms) / 1000, 8, 3)) ~> CalcularDuracionPitStop",
 				"CalcularDuracionPitStop alterRow(upsertIf(true())) ~> MarcarUpsertPitStopsGold",
+				"BuscarPilotoPitStop derive(clave_carrera_parada = race_sk,",
+				"          clave_piloto_parada = driver_sk) ~> ConservarClavesPitStop",
 				"MarcarUpsertPitStopsGold sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
@@ -180,9 +185,9 @@
 				"     skipDuplicateMapOutputs: true,",
 				"     errorHandlingOption: 'stopOnFirstError',",
 				"     mapColumn(",
-				"          race_sk = SepararPitStopsGold@ParadasGoldValidas@race_id,",
+				"          race_sk = clave_carrera_parada,",
 				"          date_sk,",
-				"          driver_sk = SepararPitStopsGold@ParadasGoldValidas@driver_sk,",
+				"          driver_sk = clave_piloto_parada,",
 				"          constructor_sk,",
 				"          circuit_sk,",
 				"          stop_number,",
