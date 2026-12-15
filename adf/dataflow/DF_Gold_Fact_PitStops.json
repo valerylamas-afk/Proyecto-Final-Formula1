@@ -46,6 +46,9 @@
 				},
 				{
 					"name": "SepararPitStopsGold"
+				},
+				{
+					"name": "CalcularDuracionPitStop"
 				}
 			],
 			"scriptLines": [
@@ -131,7 +134,8 @@
 				"     pickup: 'any',",
 				"     broadcast: 'auto')~> BuscarResultadoPitStop",
 				"BuscarResultadoPitStop split(     !isMatch(),",
-				"     disjoint: false) ~> SepararPitStopsGold@(ParadasSinResultado, ParadasGoldValidas)"
+				"     disjoint: false) ~> SepararPitStopsGold@(ParadasSinResultado, ParadasGoldValidas)",
+				"SepararPitStopsGold@ParadasGoldValidas derive(duration_sec = toDecimal(toDouble(duration_ms) / 1000, 8, 3)) ~> CalcularDuracionPitStop"
 			]
 		}
 	}
