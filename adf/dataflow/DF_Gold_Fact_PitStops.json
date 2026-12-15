@@ -33,7 +33,22 @@
 					"name": "ReferenciaGoldResultados"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DestinoFactPitStops",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoFactPitStops"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_ParadasSinResultado",
+						"type": "DatasetReference"
+					},
+					"name": "DestinoParadasSinResultado"
+				}
+			],
 			"transformations": [
 				{
 					"name": "BuscarCarreraPitStop"
@@ -49,6 +64,9 @@
 				},
 				{
 					"name": "CalcularDuracionPitStop"
+				},
+				{
+					"name": "MarcarUpsertPitStopsGold"
 				}
 			],
 			"scriptLines": [
@@ -135,7 +153,54 @@
 				"     broadcast: 'auto')~> BuscarResultadoPitStop",
 				"BuscarResultadoPitStop split(     !isMatch(),",
 				"     disjoint: false) ~> SepararPitStopsGold@(ParadasSinResultado, ParadasGoldValidas)",
-				"SepararPitStopsGold@ParadasGoldValidas derive(duration_sec = toDecimal(toDouble(duration_ms) / 1000, 8, 3)) ~> CalcularDuracionPitStop"
+				"SepararPitStopsGold@ParadasGoldValidas derive(duration_sec = toDecimal(toDouble(duration_ms) / 1000, 8, 3)) ~> CalcularDuracionPitStop",
+				"CalcularDuracionPitStop alterRow(upsertIf(true())) ~> MarcarUpsertPitStopsGold",
+				"MarcarUpsertPitStopsGold sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          pit_stop_sk as long,",
+				"          race_sk as integer,",
+				"          date_sk as integer,",
+				"          driver_sk as integer,",
+				"          constructor_sk as integer,",
+				"          circuit_sk as integer,",
+				"          stop_number as integer,",
+				"          lap_number as integer,",
+				"          duration_ms as integer,",
+				"          duration_sec as decimal(8,3),",
+				"          {_loaded_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:false,",
+				"     updateable:false,",
+				"     upsertable:true,",
+				"     keys:['race_sk','driver_sk','stop_number'],",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          race_sk = SepararPitStopsGold@ParadasGoldValidas@race_id,",
+				"          date_sk,",
+				"          driver_sk = SepararPitStopsGold@ParadasGoldValidas@driver_sk,",
+				"          constructor_sk,",
+				"          circuit_sk,",
+				"          stop_number,",
+				"          lap_number,",
+				"          duration_ms,",
+				"          duration_sec",
+				"     )) ~> DestinoFactPitStops",
+				"SepararPitStopsGold@ParadasSinResultado sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     mapColumn(",
+				"          stop_number,",
+				"          lap_number,",
+				"          duration_ms,",
+				"          race_id = SepararPitStopsGold@ParadasSinResultado@race_id,",
+				"          driver_id = SepararPitStopsGold@ParadasSinResultado@driver_id",
+				"     )) ~> DestinoParadasSinResultado"
 			]
 		}
 	}

@@ -1,0 +1,23 @@
+{
+	"name": "DS_ParadasSinResultado",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_Blob_RAW",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "DelimitedText",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobStorageLocation",
+				"folderPath": "staging/pit_stops_rechazadas",
+				"container": "raw"
+			},
+			"columnDelimiter": ",",
+			"escapeChar": "\\",
+			"firstRowAsHeader": true,
+			"quoteChar": "\""
+		},
+		"schema": []
+	}
+}
