@@ -1,0 +1,16 @@
+{
+	"name": "DS_Bronze_Demo_Results",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_SQL_Formula1",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": "bronze",
+			"table": "demo_results"
+		}
+	}
+}
